@@ -3,6 +3,9 @@
   "version": "2.1.0",
   "type": "module",
   "private": true,
+  "engines": {
+    "node": ">=22.22.1"
+  },
   "prisma": {
     "schema": "./prisma/schema"
   },
