@@ -21,7 +21,7 @@
     "start:prod": "prisma migrate deploy && node server.js",
     "lint": "oxlint",
     "lint:errs": "oxlint --quiet",
-    "tc": "tsc",
+    "tc": "next typegen && tsc",
     "test": "vitest",
     "postinstall": "prisma generate --no-hints",
     "db:generate": "prisma generate",
