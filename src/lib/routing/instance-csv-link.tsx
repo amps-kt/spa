@@ -45,6 +45,8 @@ export function InstanceCsvLink<T extends PageName>({
       className={cn(className)}
       href={mkHref(page, linkArgs)}
       target="_blank"
+      // [#7c3aed] filename should come from the route's Content-Disposition
+      // oxlint-disable-next-line react/purity
       download={`${title}-${formatDate(new Date(), "yyyy-MM-dd")}.csv`}
     >
       {children}

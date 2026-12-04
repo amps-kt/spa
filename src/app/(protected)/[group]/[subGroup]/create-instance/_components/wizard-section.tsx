@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { toast } from "sonner";
 
 import { spacesLabels } from "@/config/spaces";
@@ -25,6 +27,7 @@ export function WizardSection({
   params: SubGroupParams;
 }) {
   const router = useAppRouter();
+  const [now] = useState(() => new Date());
 
   const { mutateAsync: createInstanceAsync } =
     api.institution.subGroup.createInstance.useMutation();
@@ -82,9 +85,9 @@ export function WizardSection({
         maxStudentPreferencesPerSupervisor: 0,
         minReaderPreferences: 0,
         minStudentPreferences: 0,
-        projectSubmissionDeadline: new Date(),
-        readerPreferenceSubmissionDeadline: new Date(),
-        studentPreferenceSubmissionDeadline: new Date(),
+        projectSubmissionDeadline: now,
+        readerPreferenceSubmissionDeadline: now,
+        studentPreferenceSubmissionDeadline: now,
       }}
       takenNames={takenNames}
     />

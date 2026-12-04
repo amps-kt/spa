@@ -1,5 +1,4 @@
 import { env } from "@/env";
-import axios from "axios";
 
 import {
   GenerousAlgorithm,
@@ -55,9 +54,20 @@ export class HttpMatchingService implements IMatchingService {
         requestData = { ...matchingData, args: this.generateArgs(algorithm) };
       }
 
-      const result = await axios
-        .post(`${env.MATCHING_SERVER_URL}/${endpoint}`, requestData)
-        .then((res) => matchingServiceResponseSchema.safeParse(res.data));
+      const res = await fetch(`${env.MATCHING_SERVER_URL}/${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestData),
+        cache: "no-store",
+        // TODO: test against the longest real algorithm runs (don't think anything ran for more than 5 mins though)
+        signal: AbortSignal.timeout(5 * 60 * 1000),
+      });
+
+      if (!res.ok) {
+        throw new Error(`Matching server responded with ${res.status}`);
+      }
+
+      const result = matchingServiceResponseSchema.safeParse(await res.json());
 
       if (!result.success) {
         throw new MatchingServiceError(
@@ -88,14 +98,12 @@ export class HttpMatchingService implements IMatchingService {
         throw error;
       }
 
-      if (axios.isAxiosError(error)) {
-        if (error.code === "ECONNREFUSED") {
-          throw new MatchingServiceError(
-            MatchingServiceErrorCode.CONNECTION_FAILED,
-            "Unable to connect to matching service",
-            error,
-          );
-        }
+      if (error instanceof TypeError && isConnectionRefused(error.cause)) {
+        throw new MatchingServiceError(
+          MatchingServiceErrorCode.CONNECTION_FAILED,
+          "Unable to connect to matching service",
+          error,
+        );
       }
 
       throw new MatchingServiceError(
@@ -116,4 +124,14 @@ export class HttpMatchingService implements IMatchingService {
 
     return args;
   }
+}
+
+// fetch rejects with a TypeError whose cause carries the system error code
+function isConnectionRefused(cause: unknown): boolean {
+  return (
+    typeof cause === "object" &&
+    cause !== null &&
+    "code" in cause &&
+    cause.code === "ECONNREFUSED"
+  );
 }
