@@ -25,6 +25,59 @@ There's also a `scope.batch(queries)` for the non-interactive transaction style 
 
 You can find the full implementation in [scope.ts](src/server/scope.ts).
 
+## How the scope knows which client to use
+
+Since Node handles every request on one thread while a request is waiting at an `await` (e.g. a DB round trip), the event loop runs other requests' code, and resumes the first one when its result comes back. Normally this is fine.
+
+But because we use a singleton db connection, every single request shares the same `sc`:
+
+```ts
+// request A
+await sc.transaction(async () => {
+  await project.update({ ... });    // (1) waits on the DB...
+  await project.linkFlags(flagIds); // (3) ...and resumes here
+});
+
+// request B, run by the event loop while A is waiting at (1)
+await otherProject.get();           // (2)
+```
+
+When `sc` stored the `tx` client as a normal field on the same object, it is made implicitly available when request B is run by the event loop and (2) would run inside A's transaction. 
+
+The solution to this is to store the `tx` client in `AsyncLocalStorage` (from `node:async_hooks`) instead. The way I think of this is that `AsyncLocalStorage` is a map from "call chains" to some value (it can be whatever).
+
+Think:
+```ts
+// this is `AsyncLocalStorage`
+let map = new Map<ChainOfCalls, T>()
+
+let someVal: T = "..."
+
+async function fn(){
+  ...
+}
+// and you can "put" stuff in
+map.put(fn, someVal)
+
+// and "get" stuff from it
+map.get(fn)
+```
+
+Only the API is a bit more weird looking
+
+- `this.txAsyncLocal.run(someVal, fn)` _puts_ `tx` in scope whenever `fn`'s call stack/chain is run or resumed.
+- `this.txAsyncLocal.getStore()` looks up the thing we stored for whichever chain is running right now (hence we don't need to pass `fn` in, cause we're _in_ `fn`).
+
+| step | what the event loop is running | `getStore()` | `sc.db`            |
+| ---- | ------------------------------ | ------------ | ------------------ |
+| (1)  | A, inside `run(tx, fn)`        | `tx`         | transaction client |
+| (2)  | B, never went through `run()`  | `undefined`  | root client        |
+| (3)  | A, resumed after its `await`   | `tx`         | transaction client |
+
+Further reading:
+[TC39 AsyncContext proposal README](https://github.com/tc39/proposal-async-context) this was for adding a similar feature to base JS. This is what helped me get how this whole thing worked, even if it's not actually describing the exact implementation.
+[Node docs](https://nodejs.org/api/async_context.html) API reference
+
 ## ScopedDataObject
 
 `ScopedDataObject` is the new base class that replaces `DataObject`. The only difference is it takes a `Scope` instead of a `DB`:
@@ -54,6 +107,7 @@ What I suspect will make you the happiest is that the standalone transaction hel
 For example, `linkProjectFlagIds(tx, params, flagIds)` from `@/db/transactions/project-flags.ts` becomes `project.linkFlags(flagIds)`. The method uses `this.sc.db` internally, so if the project was created inside a `scope.transaction(...)` callback, the write is part of that transaction automatically.
 
 Before (procedure had to orchestrate raw tx calls):
+
 ```ts
 await db.$transaction(async (tx) => {
   await tx.project.update({ where: ..., data: { ... } });
@@ -64,6 +118,7 @@ await db.$transaction(async (tx) => {
 ```
 
 After (procedure talks to data objects, transactions are scoped):
+
 ```ts
 await sc.transaction(async (tx) => {
   const txProject = new Project(tx, project.params);

@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import { type DB, type TX, type DB_Promise } from "@/db/types";
 
 import { db } from ".";
@@ -20,28 +22,23 @@ import { db } from ".";
  *
  */
 export class DataAccessScope {
-  private static instance: DataAccessScope | undefined;
-  private _db: DB | TX;
-  private _inTransaction: boolean;
+  private readonly root: DB;
+  // Store the transaction client for the current async call chain
+  // so that concurrent requests each see only their own
+  private readonly txAsyncLocal = new AsyncLocalStorage<TX>();
 
-  private constructor(db: DB | TX, inTransaction = false) {
-    this._db = db;
-    this._inTransaction = inTransaction;
-  }
-
-  public static getInstance(db: DB): DataAccessScope {
-    DataAccessScope.instance ??= new DataAccessScope(db);
-    return DataAccessScope.instance;
+  public constructor(db: DB) {
+    this.root = db;
   }
 
   /** The current database client (either root or transaction-scoped). */
   get db(): DB | TX {
-    return this._db;
+    return this.txAsyncLocal.getStore() ?? this.root;
   }
 
   /** Whether this scope is already inside a transaction. */
   get inTransaction(): boolean {
-    return this._inTransaction;
+    return this.txAsyncLocal.getStore() !== undefined;
   }
 
   /**
@@ -62,19 +59,11 @@ export class DataAccessScope {
    * ```
    */
   async transaction<T>(fn: () => Promise<T>): Promise<T> {
-    if (this._inTransaction) {
+    if (this.inTransaction) {
       return fn();
     }
 
-    const originalDb = this._db;
-    return (this._db as DB).$transaction(async (tx) => {
-      this._db = tx;
-      this._inTransaction = true;
-      const result = await fn();
-      this._db = originalDb;
-      this._inTransaction = false;
-      return result;
-    });
+    return this.root.$transaction((tx) => this.txAsyncLocal.run(tx, fn));
   }
 
   /**
@@ -93,12 +82,12 @@ export class DataAccessScope {
    * ```
    */
   async batch(queries: DB_Promise<unknown>[]): Promise<unknown[]> {
-    if (this._inTransaction) {
+    if (this.inTransaction) {
       // Already atomic - just run them
       return Promise.all(queries);
     }
 
-    return (this._db as DB).$transaction(queries);
+    return this.root.$transaction(queries);
   }
 }
 
@@ -126,4 +115,4 @@ export abstract class ScopedDataObject {
   }
 }
 
-export const sc = DataAccessScope.getInstance(db);
+export const sc = new DataAccessScope(db);
