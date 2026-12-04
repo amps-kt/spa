@@ -4,13 +4,19 @@ import { render } from "react-email";
 import { Queue } from "bullmq";
 
 import { EMAIL_QUEUE_NAME, type EmailJob } from "./config";
-import { makeConnection } from "./redis-connection";
+import { getConnection } from "./redis-connection";
 
-export function makeQueue() {
-  const emailQueue = new Queue<EmailJob>(EMAIL_QUEUE_NAME, {
-    connection: makeConnection(),
+let emailQueue: Queue<EmailJob> | undefined;
+
+export function getQueue() {
+  emailQueue ??= new Queue<EmailJob>(EMAIL_QUEUE_NAME, {
+    connection: getConnection(),
   });
 
+  return emailQueue;
+}
+
+export function makeQueue() {
   async function queueEmail({
     message,
     to,
@@ -22,6 +28,8 @@ export function makeQueue() {
     to: string[];
     cc?: string[];
   }) {
+    const emailQueue = getQueue();
+
     await emailQueue.add("send-mail", {
       to,
       cc,

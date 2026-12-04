@@ -1,5 +1,4 @@
 import {
-  AwardIcon,
   FolderCheckIcon,
   FolderXIcon,
   MailIcon,
@@ -15,10 +14,8 @@ import { CopyEmailLink } from "@/components/copy-email-link";
 import { Heading, SectionHeading } from "@/components/heading";
 import { MarkdownRenderer } from "@/components/markdown-editor";
 import { PanelWrapper } from "@/components/panel-wrapper";
-import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
-import { numberToOrdinal } from "@/lib/formatting/number-to-ordinal";
 import { unauthorised } from "@/lib/routing";
 import { api } from "@/lib/trpc/server";
 import { type InstanceParams } from "@/lib/validations/params";
@@ -54,19 +51,6 @@ export default async function Page(props: { params: Promise<InstanceParams> }) {
         </div>
       ) : (
         <div className="flex flex-col gap-8">
-          <Card className="mb-8">
-            <CardContent className="pt-6">
-              <SectionHeading icon={AwardIcon}>
-                <span>
-                  You got your{" "}
-                  <span className="font-semibold text-indigo-600">
-                    {numberToOrdinal(allocation.rank)}
-                  </span>{" "}
-                  choice
-                </span>
-              </SectionHeading>
-            </CardContent>
-          </Card>
           <SectionHeading icon={FolderCheckIcon}>
             {allocation.project.title}
           </SectionHeading>
