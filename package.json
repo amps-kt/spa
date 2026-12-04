@@ -7,7 +7,7 @@
     "schema": "./prisma/schema"
   },
   "scripts": {
-    "dev": "next dev --webpack",
+    "dev": "next dev",
     "dev:debug": "next dev 2>&1 | grep --line-buffered '\\[DEBUG\\]'",
     "dev:db": "docker compose --env-file=./.env -f ./docker/docker-compose.dev-db.yml up -d",
     "dev:db+match": "docker compose --env-file=./.env -f ./docker/docker-compose.dev.yml up -d",
@@ -16,7 +16,7 @@
     "dev:email": "dotenvx run -- email dev --dir ./src/emails/messages -p 3001",
     "build:email": "dotenvx run -- email build --dir ./src/emails/messages",
     "start:email": "dotenvx run -- email start",
-    "build": "next build --webpack",
+    "build": "next build",
     "start": "next start",
     "start:prod": "prisma migrate deploy && node server.js",
     "lint": "oxlint",
