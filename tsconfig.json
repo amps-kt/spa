@@ -34,7 +34,6 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    "eslint.config.ts",
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
