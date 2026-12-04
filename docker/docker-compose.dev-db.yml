@@ -2,7 +2,7 @@ name: "amps"
 
 services:
   db:
-    image: postgres:16
+    image: postgres:16-alpine
     ports:
       - "127.0.0.1:6565:5432"
     environment:
