@@ -93,17 +93,17 @@ function tryExtractComments(
 
 export async function GET(
   _request: Request,
-  {
-    params: { flagId, ...params },
-  }: { params: InstanceParams & { flagId: string } },
+  props: { params: Promise<InstanceParams & { flagId: string }> },
 ) {
+  const { flagId, ...params } = await props.params;
   const isAdmin = await api.ac.isAdminInInstance({ params });
   if (!isAdmin) return redirect("unauthorised", undefined);
 
-  const flag = (await api.institution.instance.getFlags({ params })).find(x => x.id === flagId)
+  const flag = (await api.institution.instance.getFlags({ params })).find(
+    (x) => x.id === flagId,
+  );
 
   if (flag === undefined) notFound();
-
 
   const studentMarkingStatus =
     await api.msp.admin.instance.getStudentMarkingStatus({ params, flagId });
@@ -252,7 +252,7 @@ export async function GET(
 
   const csvText = "\uFEFF" + unparse(data);
 
-  const filename = `${flag.displayName}-marking-${formatDate(Date.now(), "yyyy-MM-dd")}.csv`
+  const filename = `${flag.displayName}-marking-${formatDate(Date.now(), "yyyy-MM-dd")}.csv`;
 
   return new NextResponse(csvText, {
     headers: {
