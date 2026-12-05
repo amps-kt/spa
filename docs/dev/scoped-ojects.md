@@ -2,17 +2,16 @@
 
 Our data objects currently take a raw `DB` (PrismaClient) in their constructor. This means they can't participate in transactions and whenever we need transactional writes we have to drop down to using `db.$transaction` in our procedures (bad) or write standalone functions in `@/db/transactions/*` (worse). This leads to transaction logic living far away from the data object it operates on, and DB client details leaking away from the data access layer.
 
-The fix is a new `Scope` abstraction (idk if there's a proper name for this) that wraps a database client (either the root PrismaClient or a transaction client) and tracks whether we're inside a transaction. Data objects receive a `Scope` instead of a raw `DB`, and all their database access goes through `this.sc.db`. This means a DO's methods automatically use whatever client the scope holds.
+The fix is a new `DataAccessScope` abstraction (idk if there's a proper name for this) that wraps a database client (either the root PrismaClient or a transaction client) and tracks whether we're inside a transaction. Data objects receive a `DataAccessScope` instead of a raw `DB`, and all their database access goes through `this.sc.db`. This means a DO's methods automatically use whatever client the scope holds.
 
 ## Scope
 
 ```ts
-const sc = new Scope(db); // root scope, not in a transaction
+const sc = new DataAccessScope(db); // root scope, not in a transaction
 
-await sc.transaction(async (tx) => {
-  // tx is a new Scope bound to the transaction client
-  // any data object created with tx uses the transaction
-  const project = new Project(tx, params);
+await sc.transaction(async () => {
+  // every query made through `sc` inside this callback uses the transaction,
+  // including data objects created before it
   await project.update({ ... });
   await project.linkFlags(flagIds);
   // all queries here are atomic
@@ -23,7 +22,7 @@ The coolest thing is that if a scope is already inside a transaction, calling `s
 
 There's also a `scope.batch(queries)` for the non-interactive transaction style `$transaction([...])` with the same nesting behaviour.
 
-You can find the full implementation in [scope.ts](src/server/scope.ts).
+You can find the full implementation in [scope.ts](src/db/scope.ts).
 
 ## How the scope knows which client to use
 
@@ -80,7 +79,7 @@ Further reading:
 
 ## ScopedDataObject
 
-`ScopedDataObject` is the new base class that replaces `DataObject`. The only difference is it takes a `Scope` instead of a `DB`:
+`ScopedDataObject` is the new base class that replaces `DataObject`. The only difference is it takes a `DataAccessScope` instead of a `DB`:
 
 ```ts
 // before
@@ -93,7 +92,7 @@ class Project extends DataObject {
 
 // after
 class Project extends ScopedDataObject {
-  constructor(scope: Scope, params: ProjectParams) {
+  constructor(scope: DataAccessScope, params: ProjectParams) {
     super(scope);
   }
   // this.sc.db is whatever client the scope holds (DB or TX)
@@ -104,7 +103,7 @@ class Project extends ScopedDataObject {
 
 What I suspect will make you the happiest is that the standalone transaction helpers in `@/db/transactions/*` can now just become methods on the data object and that file can die. We had to keep them as standalone helpers because a data object didn't have access to a transaction client but now it does, through its scope.
 
-For example, `linkProjectFlagIds(tx, params, flagIds)` from `@/db/transactions/project-flags.ts` becomes `project.linkFlags(flagIds)`. The method uses `this.sc.db` internally, so if the project was created inside a `scope.transaction(...)` callback, the write is part of that transaction automatically.
+For example, `linkProjectFlagIds(tx, params, flagIds)` from `@/db/transactions/project-flags.ts` becomes `project.linkFlags(flagIds)`. The method uses `this.sc.db` internally, so if the method is called inside a `scope.transaction(...)` callback, the write is part of that transaction automatically.
 
 Before (procedure had to orchestrate raw tx calls):
 
@@ -120,15 +119,12 @@ await db.$transaction(async (tx) => {
 After (procedure talks to data objects, transactions are scoped):
 
 ```ts
-await sc.transaction(async (tx) => {
-  const txProject = new Project(tx, project.params);
-  await txProject.update({ ... });
-  await txProject.linkFlags(flagIds);
-  await txProject.linkTags(tagIds);
-  await txProject.linkPreAllocatedStudent(studentId);
+await sc.transaction(async () => {
+  await project.update({ ... });
+  await project.linkFlags(flagIds);
+  await project.linkTags(tagIds);
+  await project.linkPreAllocatedStudent(studentId);
 });
 ```
 
 The router no longer needs to import standalone transaction helpers or touch Prisma directly. It just calls methods on data objects. Though the next PR will be moving this away from the procedures.
-
-I've migrated [Project](src/data-objects/project.ts) as the first example and updated the [project router](src/server/routers/project.ts) to use it. The old version is kept in [project.old.ts](src/data-objects/project.old.ts) for reference during migration.
