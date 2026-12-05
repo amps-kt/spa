@@ -18,8 +18,11 @@ import { db } from "@/db";
 import { sc } from "@/db/scope";
 
 import { auth } from "@/lib/auth";
-import { type Session } from "@/lib/auth/types";
-import { type AuditFn, logger, LogLevels } from "@/lib/logging/logger";
+import { logger } from "@/lib/logging/logger";
+import { HttpMatchingService } from "@/lib/services/matching";
+import { HttpReaderAllocator } from "@/lib/services/reader-allocation/http-reader-allocator";
+
+import { createContext } from "./context";
 
 const trpcLogger = logger.child({ service: "trpc" });
 
@@ -35,38 +38,24 @@ const trpcLogger = logger.child({ service: "trpc" });
  *
  * @see https://trpc.io/docs/server/context
  */
-export const createTRPCContext = async (opts: {
-  headers: Headers;
-  session: Session | null;
-}) => {
+export const createTRPCContext = async (opts: { headers: Headers }) => {
   const { real, mask: user } = await auth();
 
   if (!user) console.error("Failed to get user from auth()");
-  const session = opts.session ?? { user };
 
-  const source = opts.headers.get("x-trpc-source") ?? "unknown";
-  trpcLogger.log(LogLevels.TRIVIAL, "tRPC Request", { source });
-
-  const audit: AuditFn = function audit(message, ...meta) {
-    const data = meta.reduce((acc, val) => ({ ...acc, ...val }), {
-      authorizer: real,
-      mask: user,
-    });
-
-    trpcLogger.log(LogLevels.AUDIT, message, data);
-  };
-
-  return {
-    session,
-    user: session.user,
+  return createContext({
+    real,
+    user,
     db,
+    sc,
     mailer: new Mailer(
       env.MAIL_USE_RATE_LIMIT === "ON" ? makeQueue() : sendMail,
     ),
     logger: trpcLogger,
-    audit,
-    sc,
-  };
+    matching: new HttpMatchingService(),
+    readerAllocator: new HttpReaderAllocator(env.MATCHING_SERVER_URL),
+    source: opts.headers.get("x-trpc-source") ?? "unknown",
+  });
 };
 
 /**

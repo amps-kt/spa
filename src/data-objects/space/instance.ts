@@ -51,7 +51,6 @@ import {
   type PreferenceType,
 } from "@/db/types";
 
-import { HttpMatchingService } from "@/lib/services/matching";
 import {
   type MatchingReader,
   type ReaderMatchingPair,
@@ -347,12 +346,7 @@ export class AllocationInstance extends ScopedDataObject {
   }
 
   public getAlgorithm(algConfigId: string): MatchingAlgorithm {
-    const matchingService = new HttpMatchingService();
-    return new MatchingAlgorithm(
-      this.sc,
-      { algConfigId, ...this.params },
-      matchingService,
-    );
+    return new MatchingAlgorithm(this.sc, { algConfigId, ...this.params });
   }
 
   // TODO review the nullish behaviour here
@@ -360,12 +354,7 @@ export class AllocationInstance extends ScopedDataObject {
     const { selectedAlgConfigId: algConfigId } = await this.get();
 
     if (!algConfigId) return undefined;
-    const matchingService = new HttpMatchingService();
-    return new MatchingAlgorithm(
-      this.sc,
-      { algConfigId, ...this.params },
-      matchingService,
-    );
+    return new MatchingAlgorithm(this.sc, { algConfigId, ...this.params });
   }
 
   // ---------------------------------------------------------------------------

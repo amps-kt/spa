@@ -25,7 +25,7 @@ import { instanceParamsSchema } from "@/lib/validations/params";
 export const algorithmRouter = createTRPCRouter({
   run: procedure.algorithm.subGroupAdmin
     .output(z.object({ total: z.number(), matched: z.number() }))
-    .mutation(async ({ ctx: { alg, instance, audit } }) => {
+    .mutation(async ({ ctx: { alg, instance, audit, matching } }) => {
       audit("Running algorithm", { algId: alg.params.algConfigId });
       const matchingData = await instance.getMatchingData(alg);
 
@@ -33,7 +33,7 @@ export const algorithmRouter = createTRPCRouter({
         throw new Error("No matching data found");
       }
 
-      const res = await alg.run(matchingData);
+      const res = await alg.run(matchingData, matching);
 
       if (res !== AlgorithmRunResult.OK) {
         // ? perhaps we should just propagate the error and handle it on the client

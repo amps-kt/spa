@@ -18,7 +18,6 @@ import { type AccessCondition } from "@/components/access-control";
 import { checkAC } from "@/components/access-control/check-ac";
 
 import { type AuditFn } from "@/lib/logging/logger";
-import { HttpMatchingService } from "@/lib/services/matching";
 import {
   groupParamsSchema,
   instanceParamsSchema,
@@ -137,12 +136,7 @@ const algorithmMiddleware = t.middleware(
     const { params, algId } = z
       .object({ params: instanceParamsSchema, algId: z.string() })
       .parse(input);
-    const matchingService = new HttpMatchingService();
-    const alg = new MatchingAlgorithm(
-      sc,
-      { algConfigId: algId, ...params },
-      matchingService,
-    );
+    const alg = new MatchingAlgorithm(sc, { algConfigId: algId, ...params });
     return next({ ctx: { alg } });
   },
 );
