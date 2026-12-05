@@ -5,8 +5,6 @@ import { headers } from "next/headers";
 import { createCaller } from "@/server/root";
 import { createTRPCContext } from "@/server/trpc";
 
-import { auth } from "@/lib/auth";
-
 /**
  * This wraps the `createTRPCContext` helper and provides the required context for the tRPC API when
  * handling a tRPC call from a React Server Component.
@@ -14,8 +12,7 @@ import { auth } from "@/lib/auth";
 const createContext = cache(async () => {
   const heads = new Headers(await headers());
   heads.set("x-trpc-source", "rsc");
-  const { mask: user } = await auth();
-  return createTRPCContext({ session: { user }, headers: heads });
+  return createTRPCContext({ headers: heads });
 });
 
 export const api = createCaller(createContext);

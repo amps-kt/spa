@@ -27,11 +27,7 @@ export class MatchingAlgorithm extends ScopedDataObject {
   private _instance: InstanceDTO | undefined;
   private _results: MatchingResultDTO | undefined;
 
-  constructor(
-    sc: DataAccessScope,
-    params: AlgorithmInstanceParams,
-    private matchingService: IMatchingService,
-  ) {
+  constructor(sc: DataAccessScope, params: AlgorithmInstanceParams) {
     super(sc);
     this.params = params;
   }
@@ -50,11 +46,14 @@ export class MatchingAlgorithm extends ScopedDataObject {
     return this._instance!;
   }
 
-  public async run(matchingData: MatchingDataDTO): Promise<AlgorithmRunResult> {
+  public async run(
+    matchingData: MatchingDataDTO,
+    matchingService: IMatchingService,
+  ): Promise<AlgorithmRunResult> {
     const algorithm = await this.get();
 
     try {
-      const serviceResponse = await this.matchingService.executeAlgorithm(
+      const serviceResponse = await matchingService.executeAlgorithm(
         algorithm,
         matchingData,
       );

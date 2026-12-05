@@ -1,4 +1,3 @@
-import { env } from "@/env";
 import { z } from "zod";
 
 import { PAGES } from "@/config/pages";
@@ -41,7 +40,6 @@ import { stageSchema } from "@/db/types";
 import { procedure } from "@/server/middleware";
 import { createTRPCRouter } from "@/server/trpc";
 
-import { HttpReaderAllocator } from "@/lib/services/reader-allocation/http-reader-allocator";
 import {
   matchingOutputSchema,
   matchingReaderSchema,
@@ -1199,14 +1197,15 @@ export const instanceRouter = createTRPCRouter({
 
   runReaderAllocation: procedure.instance.subGroupAdmin
     .output(matchingOutputSchema)
-    .mutation(async ({ ctx: { instance } }) => {
+    .mutation(async ({ ctx: { instance, readerAllocator } }) => {
       const allReaders = await instance.getReaderPreferences();
       const allProjectData = await instance.getAllocatedProjectsWithoutReader();
       const allProjects = allProjectData.map((p) => p.id);
 
-      const allocator = new HttpReaderAllocator(env.MATCHING_SERVER_URL);
-
-      const result = await allocator.allocate({ allProjects, allReaders });
+      const result = await readerAllocator.allocate({
+        allProjects,
+        allReaders,
+      });
 
       // Writes to db; could separate this to a second proc.
       // Thoughts @pkitazos?

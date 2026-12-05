@@ -1,7 +1,6 @@
 import { Grade } from "@/logic/grading";
 import { assert, integer, property } from "fast-check";
-import { describe } from "node:test";
-import { expect, test } from "vitest";
+import { expect, test, describe } from "vitest";
 
 import { MIN_PASSING_GRADE } from "@/config/grades";
 
