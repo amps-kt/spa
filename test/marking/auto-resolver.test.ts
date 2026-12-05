@@ -1,7 +1,6 @@
 import { Grade } from "@/logic/grading";
-import { assert, integer, property } from "fast-check";
-import { describe } from "node:test";
-import { expect, test } from "vitest";
+import { assert, integer, pre, property } from "fast-check";
+import { expect, test, describe } from "vitest";
 
 import { MIN_PASSING_GRADE } from "@/config/grades";
 
@@ -10,39 +9,40 @@ import { GradingResult } from "@/dto/result/grading-result";
 const A1 = Grade.toInt("A1");
 const A2 = Grade.toInt("A2");
 const A3 = Grade.toInt("A3");
-const H = Grade.toInt("H");
 
 const D3 = Grade.toInt(MIN_PASSING_GRADE);
 
-void describe("Autoresolve", () => {
+const H = Grade.toInt("H");
+
+describe("Autoresolve", () => {
   test("A1 A1 Moderate", () => {
     const res = Grade.autoResolve({ supervisorGrade: A1, readerGrade: A1 });
 
-    expect(res.status === GradingResult.MODERATE);
+    expect(res.status).toEqual(GradingResult.MODERATE);
   });
 
   test("A1 A2 Moderate", () => {
     const res = Grade.autoResolve({ supervisorGrade: A1, readerGrade: A2 });
 
-    expect(res.status === GradingResult.MODERATE);
+    expect(res.status).toEqual(GradingResult.MODERATE);
   });
 
   test("A2 A1 Auto A2", () => {
     const res = Grade.autoResolve({ supervisorGrade: A2, readerGrade: A1 });
 
-    expect(res.status === GradingResult.AUTO_RESOLVED && res.grade === A2);
+    expect(res).toEqual({ status: GradingResult.AUTO_RESOLVED, grade: A2 });
   });
 
   test("H H Moderate", () => {
     const res = Grade.autoResolve({ supervisorGrade: H, readerGrade: H });
 
-    expect(res.status === GradingResult.MODERATE);
+    expect(res.status).toEqual(GradingResult.MODERATE);
   });
 
-  void describe("properties", () => {
+  describe("properties", () => {
     test("Fail Moderate", () => {
       assert(
-        property(integer({ max: D3 - 1 }), (grade) => {
+        property(integer({ max: D3 - 1, min: H }), (grade) => {
           const res = Grade.autoResolve({
             supervisorGrade: grade,
             readerGrade: grade,
@@ -81,22 +81,48 @@ void describe("Autoresolve", () => {
       );
     });
 
-    test("Diff +2 OK iff no band diff", () => {
+    test("Diff 2 same band OK, cross band NEGOTIATE1", () => {
       assert(
-        property(integer({ min: D3, max: A3 }), (grade) => {
-          const res = Grade.autoResolve({
-            supervisorGrade: grade,
-            readerGrade: grade + 2,
-          });
-          if (Grade.haveMajorBandDifference(grade, grade + 2)) {
-            return res.status === GradingResult.NEGOTIATE1;
-          } else {
-            return (
-              res.status === GradingResult.AUTO_RESOLVED &&
-              res.grade === grade + 1
-            );
-          }
-        }),
+        property(
+          integer({ min: D3, max: A3 }),
+          integer({ min: D3, max: A3 }),
+          (x, y) => {
+            pre(Math.abs(x - y) === 2);
+
+            const res = Grade.autoResolve({
+              supervisorGrade: x,
+              readerGrade: y,
+            });
+
+            if (Grade.getMajorBand(x) === Grade.getMajorBand(y)) {
+              return (
+                res.status === GradingResult.AUTO_RESOLVED &&
+                res.grade === Math.min(x, y) + 1
+              );
+            } else {
+              return res.status === GradingResult.NEGOTIATE1;
+            }
+          },
+        ),
+      );
+    });
+
+    test("Diff 3+ NEGOTIATE2", () => {
+      assert(
+        property(
+          integer({ min: H, max: A1 }),
+          integer({ min: H, max: A1 }),
+          (x, y) => {
+            pre(Math.abs(x - y) >= 3);
+
+            const res = Grade.autoResolve({
+              supervisorGrade: x,
+              readerGrade: y,
+            });
+
+            return res.status === GradingResult.NEGOTIATE2;
+          },
+        ),
       );
     });
   });

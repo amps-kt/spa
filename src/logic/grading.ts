@@ -73,7 +73,7 @@ export class Grade {
     grade1: number,
     grade2: number,
   ): boolean {
-    return this.getMajorBand(grade1) === this.getMajorBand(grade2);
+    return this.getMajorBand(grade1) !== this.getMajorBand(grade2);
   }
 
   public static isFailing(grade: number): boolean {
