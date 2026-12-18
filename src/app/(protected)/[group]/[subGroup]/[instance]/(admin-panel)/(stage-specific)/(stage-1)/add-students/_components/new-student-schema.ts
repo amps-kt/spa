@@ -26,7 +26,7 @@ export function buildNewStudentSchema(flags: FlagDTO[]) {
     flagId: z
       .string("Please select a valid flag")
       .refine((id) => flags.some((flag) => flag.id === id), {
-        message: "Provided flag does not exist",
+        error: "Provided flag does not exist",
       }),
   });
 }

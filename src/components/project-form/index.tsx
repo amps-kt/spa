@@ -129,6 +129,7 @@ export function ProjectForm({
                     <FormControl>
                       <Button
                         variant="outline"
+                        // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props
                         role="combobox"
                         disabled={isSubmitting}
                         className={cn(
@@ -435,6 +436,7 @@ export function ProjectForm({
                     <FormControl>
                       <Button
                         variant="outline"
+                        // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props
                         role="combobox"
                         className={cn(
                           "w-[400px] justify-between overflow-hidden",

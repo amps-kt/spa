@@ -14,7 +14,7 @@ export function buildNewAllocationGroupFormSchema(
       const nameAllowed = !takenGroupNames.has(groupName);
       return nameAllowed;
     },
-    { message: "This name is already taken", path: ["groupName"] },
+    { error: "This name is already taken", path: ["groupName"] },
   );
 }
 

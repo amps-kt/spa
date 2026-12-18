@@ -2,8 +2,8 @@
   "recommendations": [
     "bradlc.vscode-tailwindcss",
     "prisma.prisma",
-    "dbaeumer.vscode-eslint",
     "esbenp.prettier-vscode",
-    "aaron-bond.better-comments"
+    "aaron-bond.better-comments",
+    "oxc.oxc-vscode"
   ]
 }

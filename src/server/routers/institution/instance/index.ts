@@ -1106,16 +1106,6 @@ export const instanceRouter = createTRPCRouter({
       return await instance.setSupervisorPublicationAccess(access);
     }),
 
-  /**
-   * @deprecated use instance.get instead
-   */
-  getStudentAllocationAccess: procedure.instance.member
-    .output(z.boolean())
-    .query(async ({ ctx: { instance } }) => {
-      const { studentAllocationAccess } = await instance.get();
-      return studentAllocationAccess;
-    }),
-
   setStudentAllocationAccess: procedure.instance.subGroupAdmin
     .input(z.object({ access: z.boolean() }))
     .output(z.boolean())

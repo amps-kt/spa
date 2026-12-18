@@ -24,7 +24,7 @@ import { Institution } from "../space/institution";
 
 import { UrlSegment } from "..";
 
-import {
+import type {
   GroupAdmin,
   Marker,
   Reader,
@@ -228,12 +228,14 @@ export class User extends ScopedDataObject {
 
   public async toSuperAdmin(): Promise<SuperAdmin> {
     if (!(await this.isSuperAdmin())) throw new Error("unauthorised");
+    const { SuperAdmin } = await import(".");
     return new SuperAdmin(this.sc, this.id);
   }
 
   public async toGroupAdmin(groupParams: GroupParams): Promise<GroupAdmin> {
     if (!(await this.isGroupAdminOrBetter(groupParams)))
       throw new Error("unauthorised");
+    const { GroupAdmin } = await import(".");
     return new GroupAdmin(this.sc, this.id, groupParams);
   }
 
@@ -242,6 +244,7 @@ export class User extends ScopedDataObject {
   ): Promise<SubGroupAdmin> {
     if (!(await this.isSubGroupAdminOrBetter(subGroupParams)))
       throw new Error("unauthorised");
+    const { SubGroupAdmin } = await import(".");
     return new SubGroupAdmin(this.sc, this.id, subGroupParams);
   }
 
@@ -249,6 +252,7 @@ export class User extends ScopedDataObject {
     if (!(await this.isStudent(instanceParams)))
       throw new Error("unauthorised");
 
+    const { Student } = await import(".");
     return new Student(this.sc, this.id, instanceParams);
   }
 
@@ -258,18 +262,21 @@ export class User extends ScopedDataObject {
     if (!(await this.isSupervisor(instanceParams)))
       throw new Error("User is not a supervisor in this instance");
 
+    const { Supervisor } = await import(".");
     return new Supervisor(this.sc, this.id, instanceParams);
   }
 
   public async toReader(instanceParams: InstanceParams): Promise<Reader> {
     if (!(await this.isReader(instanceParams))) throw new Error("unauthorised");
 
+    const { Reader } = await import(".");
     return new Reader(this.sc, this.id, instanceParams);
   }
 
   public async toMarker(instanceParams: InstanceParams): Promise<Marker> {
     if (!(await this.isMarker(instanceParams))) throw new Error("unauthorised");
 
+    const { Marker } = await import(".");
     return new Marker(this.sc, this.id, instanceParams);
   }
 

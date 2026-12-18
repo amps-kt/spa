@@ -62,6 +62,7 @@ export function ReaderCombobox({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props
           role="combobox"
           aria-expanded={open}
           className={cn(

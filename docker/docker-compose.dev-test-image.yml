@@ -58,7 +58,7 @@ services:
       - amps-network
 
   matching-service:
-    image: ghcr.io/pkitazos/matching-service:latest
+    image: ghcr.io/amps-kt/matching-service:main-latest
     ports:
       - "127.0.0.1:8000:8000"
     networks:

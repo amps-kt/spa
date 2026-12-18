@@ -6,11 +6,10 @@ import { type InstanceParams } from "@/lib/validations/params";
 
 type PageParams = InstanceParams & { studentId: string };
 
-export default async function MarksheetPage({
-  params: { studentId, ...params },
-}: {
-  params: PageParams;
+export default async function MarksheetPage(props: {
+  params: Promise<PageParams>;
 }) {
+  const { studentId, ...params } = await props.params;
   const { student, units } = await api.user.newMarker.getStudentMarkingData({
     params,
     studentId,
