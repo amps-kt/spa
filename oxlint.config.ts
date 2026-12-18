@@ -1,49 +1,53 @@
 import { defineConfig, type DummyRuleMap } from "oxlint";
 
 // import disallows:
-const disallowNextBuiltins = {
+type RestrictedImportPattern = {
+  group: string[];
+  message: string;
+  importNames?: string[];
+  allowImportNames?: string[];
+  allowImportNamePattern?: string;
+};
+
+const disallowNextBuiltins: RestrictedImportPattern = {
   group: ["next/navigation", "next/router", "next/link"],
   allowImportNames: ["notFound"],
   message:
     "Do not call next builtins directly; instead use the new routing tools from @/lib/routing",
 };
 
-const disallowPrisma = {
+const disallowPrisma: RestrictedImportPattern = {
   group: ["@prisma/client"],
   message: "Please import via `@/db` as appropriate",
 };
 
-const disallowRadix = {
+const disallowRadix: RestrictedImportPattern = {
   group: ["@radix-ui/*"],
   allowImportNames: ["Slot"],
   message:
     "Imports directly from radix-ui are generally incorrect; please check and ignore this if necessary",
 };
 
-const disallowLucide = {
+const disallowLucide: RestrictedImportPattern = {
   group: ["lucide-react"],
   allowImportNamePattern: "Icon$",
   message: "Lucide Icon imports must always use the `<Name>Icon` variant.",
 };
 
-const disallowedEmail = { group: ["@react-email/*"] };
+const disallowedEmail: RestrictedImportPattern = {
+  group: ["@react-email/*"],
+  message: "React email components should not be used in main app",
+};
 
-const disallowDayPicker = {
+const disallowDayPicker: RestrictedImportPattern = {
   group: ["react-day-picker"],
   importNames: ["Button"],
+  message: "The react-day-picker button is likely the wrong import",
 };
 
-const disallowAppImports = {
+const disallowAppImports: RestrictedImportPattern = {
   group: ["@/app/*"],
   message: "App imports should be relative, or refactored to components",
-};
-
-type RestrictedImportPattern = {
-  group: string[];
-  message?: string;
-  importNames?: string[];
-  allowImportNames?: string[];
-  allowImportNamePattern?: string;
 };
 
 type ImportException =
